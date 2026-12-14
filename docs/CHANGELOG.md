@@ -14,6 +14,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- Dev dependency `predis/predis` updated to 3.8.1 (GHSA-wv76-v8xg-gx83, Low; `>=3.0.0-alpha1 <3.8.1`) in `composer.lock`. Predis is
+  only a `require-dev` and `suggest` entry, so the bundle's runtime constraint is unchanged.
+
 ## [1.3.1] - 2026-12-13
 
 ### Changed
