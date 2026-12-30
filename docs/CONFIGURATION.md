@@ -23,6 +23,7 @@ and invalid values fail the container compilation with the offending path in the
 - [Timeout hierarchy](#timeout-hierarchy)
 - [Environment-specific configuration](#environment-specific-configuration)
 - [Profiles](#profiles)
+- [Runtime settings (REQ-RUNTIME-004)](#runtime-settings-req-runtime-004)
 
 ## Full reference with defaults
 
@@ -415,3 +416,38 @@ when@test:
 ## Profiles
 
 Not applicable: the bundle has a single configuration (REQ-CFG-001 / REQ-CFG-002 do not apply).
+
+## Runtime settings (REQ-RUNTIME-004)
+
+**None DB-capable; every setting is env-only.** This is the documentation-only path of REQ-RUNTIME-004 (rule 6). The
+endpoints must answer when the database is down (one of the failures they report), so no setting may depend on it.
+The two values a host may want to change at runtime, the bearer tokens, have their own ports:
+`details.token_provider` and `metrics.token_provider` (see [Runtime token providers](#runtime-token-providers)). A
+provider that fails or returns no usable token grants nothing.
+
+| Key | Type | Default | Secret | Env-only | Why env-only |
+| --- | --- | --- | --- | --- | --- |
+| `default_timeout`, `budget` | float (≥ 0.001, s) | `2.0` / `5.0` | no | yes | resource limit: must bound the probes when the database does not answer |
+| `version` | string | `''` (hidden) | no | yes | describes the deployed build; must be readable with the database down |
+| `live.public`, `ready.public` | bool | `true` | no | yes | **security control**: whether the endpoint exists for callers the details rules do not allow |
+| `live.expose_client_ip` | bool | `false` | no | yes | **security control**: adds the caller's address to the answer |
+| `ready.public_cache_ttl`, `.cache_pool` | float (≥ 0, s) / string\|null | `5.0` / `cache.app` | no | yes | resource limit and compile-time wiring: how often anonymous callers can make the probes run |
+| `details.public`, `.allowed_ips`, `.trust_forwarded_ip` | bool / list / bool | `false` / `['127.0.0.1', '::1']` / `false` | no | yes | **security control**: who sees probe names, messages and data |
+| `details.token`, `metrics.token` | string\|null | `null` | **yes** | yes | **security control**: bearer token of the endpoint, passed through `%env()%`; use the token provider for a token that changes at runtime |
+| `details.token_provider`, `metrics.token_provider` | string\|null | `null` | no | yes | compile-time wiring: service id of the token port, fixed when the container is built |
+| `probes.{doctrine,redis,messenger}.enabled` | bool | `false` | no | yes | compile-time wiring: whether the probe service exists |
+| `probes.frankenphp.enabled`, `.require_worker` | bool | `true` / `false` | no | yes | compile-time wiring: whether the probe exists and what it demands of the runtime |
+| `probes.{doctrine,redis,messenger,frankenphp}.groups` | list | `[ready]` / `[ready]` / `[ready]` / `[live]` | no | yes | compile-time wiring: which endpoint runs the probe |
+| `probes.{doctrine,redis,messenger,frankenphp}.critical` | bool | `true` / `true` / `false` / `true` | no | yes | decides between 503 and a degraded answer; needed while the database is down |
+| `probes.{doctrine,redis,messenger,frankenphp}.timeout` | float\|null (> 0, s) | `null` / `1.0` / `null` / `null` (`default_timeout`) | no | yes | resource limit: must bound the probe when the database does not answer |
+| `probes.doctrine.connections` | list | `[]` (every connection) | no | yes | compile-time wiring: checked against the configured connections when the container is built |
+| `probes.redis.dsn` | string\|null | `null` | **yes** (it can hold a password) | yes | **DSN** |
+| `probes.redis.client` | string\|null | `null` | no | yes | compile-time wiring: service id |
+| `probes.messenger.transports.<name>.warn_at`, `.fail_at` | int\|null (≥ 1) | `null` | no | yes | compile-time wiring: one probe service per transport; its thresholds are needed while the database is down |
+| `metrics.enabled` | bool | `false` | no | yes | **security control**: whether the endpoint answers at all |
+| `metrics.roles` | list | `[]` | no | yes | **security control**: session roles that may scrape |
+| `metrics.probe_metrics` | bool | `true` | no | yes | compile-time wiring: whether probe results are exported as gauges |
+| `runtime.dev_collector_reset` | bool | `false` | no | yes | compile-time wiring: development switch |
+| `runtime.worker_recycle.enabled`, `.redis`, `.exception_classes`, `.allow_broad_exception_classes` | bool / bool / list / bool | `false` / `true` / `[]` / `false` | no | yes | compile-time wiring: whether the guard exists and which exceptions end a worker, validated when the container is built |
+| `runtime.worker_recycle.log_level`, `.state_pool`, `.recent_window` | enum / string\|null / int (≥ 0, s) | `critical` / `null` / `300` | no | yes | used while a connection is lost, so they cannot come from the database |
+| `runtime.worker_recycle.probe.enabled`, `.groups`, `.critical`, `.timeout` | bool / list / bool / float\|null (> 0, s) | `false` / `[ready]` / `false` / `null` | no | yes | same as the other probes |
