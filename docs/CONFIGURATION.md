@@ -373,7 +373,7 @@ Notes:
 `Symfony\Component\Form\Extension\DataCollector\FormDataCollector::reset()` clears its report but not the per-form
 data it gathers while forms are built (`dataByForm`, `dataByView`, `formsByView`, with every resolved option). A
 kept-alive worker keeps the collector between requests, so in dev that data grows until the worker runs out of
-memory (Symfony Beacon measured +340 KB per request on its login page). With `dev_collector_reset: true` the bundle
+memory (a host application measured +340 KB per request on its login page). With `dev_collector_reset: true` the bundle
 clears those three properties on `kernel.terminate` (priority -4096, after the profiler's late collection) and on
 `kernel.reset`. Without the profiler or symfony/form it does nothing. Enable it in dev only:
 

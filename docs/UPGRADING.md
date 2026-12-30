@@ -120,7 +120,7 @@ nowo_health_kit_metrics:
 
 ### Migrating from an in-app health controller
 
-Apps that copied a `HealthController` / `MetricsController` (for example the Symfony Beacon template) can replace them:
+Apps that copied a `HealthController` / `MetricsController` (for example the controllers of a host application template) can replace them:
 
 | In-app behaviour | Bundle equivalent |
 | --- | --- |
