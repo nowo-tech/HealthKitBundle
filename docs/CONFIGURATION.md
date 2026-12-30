@@ -166,6 +166,8 @@ Debug mode (`kernel.debug`) is not covered: the exception page shows the stack t
 > set `details.allowed_ips: []` (token only), or configure `framework.trusted_proxies` and `details.trust_forwarded_ip: true`.
 
 
+## details — who sees probe details
+
 Public callers get the status only (`{"status":"ok"}`). A caller gets the full report (probe names, durations,
 messages, data) when **one** of these holds:
 
